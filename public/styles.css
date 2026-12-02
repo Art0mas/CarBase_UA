@@ -1,0 +1,13 @@
+.hero-banner {
+    background: linear-gradient(135deg, #110dfd 0%, #083b8c 100%);
+    border-radius: 0 0 18px 18px;
+}
+
+.car-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.car-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12) !important;
+}

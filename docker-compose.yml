@@ -1,0 +1,43 @@
+services:
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: carbaseua_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1111
+      POSTGRES_DB: CarBaseUA
+      TZ: Europe/Kyiv
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - carbaseua_network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d CarBaseUA" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: carbaseua_app
+    restart: always
+    env_file:
+      - .env.docker
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    networks:
+      - carbaseua_network
+
+volumes:
+  postgres_data:
+
+networks:
+  carbaseua_network:
+    driver: bridge

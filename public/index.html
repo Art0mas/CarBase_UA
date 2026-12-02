@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="uk" data-bs-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarBase UA — Інформаційна система прокату автомобілів</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Навігаційна панель -->
+    <nav class="navbar navbar-expand-lg border-bottom sticky-top bg-body-tertiary">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-primary" href="#">
+                <i class="bi bi-car-front-fill me-2"></i>CarBase UA
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <button id="themeToggle" class="btn btn-outline-secondary btn-sm" title="Змінити тему">
+                    <i class="bi bi-moon-stars"></i>
+                </button>
+                <div id="guestControls" class="d-flex gap-2">
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal"
+                        data-bs-target="#loginModal">Вхід</button>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                        data-bs-target="#registerModal">Реєстрація</button>
+                </div>
+                <div id="userControls" class="d-none align-items-center gap-2">
+                    <span id="userGreeting" class="small fw-semibold me-1"></span>
+                    <button class="btn btn-outline-secondary btn-sm position-relative" data-bs-toggle="modal"
+                        data-bs-target="#notificationsModal" onclick="loadNotifications()">
+                        <i class="bi bi-bell"></i>
+                        <span id="notifBadge"
+                            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="logout()">Вийти</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Головний банер -->
+    <header class="hero-banner text-white py-4 mb-4">
+        <div class="container text-center">
+            <h1 class="h3 fw-bold mb-1">Інформаційна система прокату автомобілів CarBase UA</h1>
+            <p class="mb-0 opacity-75">Швидкий пошук, бронювання та облік оренди транспортних засобів</p>
+        </div>
+    </header>
+
+    <main class="container pb-5">
+        <!-- Панель інструментів та навігації по вкладках -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <ul class="nav nav-pills" id="mainTabs">
+                <li class="nav-item">
+                    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#catalogTab">
+                        <i class="bi bi-grid me-1"></i>Каталог автомобілів
+                    </button>
+                </li>
+                <li class="nav-item" id="rentalsNavTab">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#rentalsTab" onclick="loadRentals()">
+                        <i class="bi bi-journal-check me-1"></i>Договори оренди
+                    </button>
+                </li>
+            </ul>
+
+            <div class="d-flex gap-2">
+                <button id="addCarBtn" class="btn btn-success btn-sm d-none" onclick="openCarModal()">
+                    <i class="bi bi-plus-lg me-1"></i>Додати авто
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" onclick="exportCarsJSON()">
+                    <i class="bi bi-download me-1"></i>Експорт каталогу
+                </button>
+            </div>
+        </div>
+
+        <div class="tab-content">
+            <!-- Вкладка 1: Каталог автомобілів -->
+            <div class="tab-pane fade show active" id="catalogTab">
+                <!-- Панель пошуку, фільтрації та сортування -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <input type="text" id="searchInput" class="form-control"
+                                    placeholder="Пошук за маркою, моделлю або номером..." oninput="loadCars()">
+                            </div>
+                            <div class="col-md-3">
+                                <select id="categoryFilter" class="form-select" onchange="loadCars()">
+                                    <option value="">Усі класи авто</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <select id="statusFilter" class="form-select" onchange="loadCars()">
+                                    <option value="">Усі статуси</option>
+                                    <option value="available">Доступні</option>
+                                    <option value="rented">В оренді</option>
+                                    <option value="maintenance">На ТО</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select id="sortSelect" class="form-select" onchange="loadCars()">
+                                    <option value="">Сортування: за замовчуванням</option>
+                                    <option value="price_asc">Ціна: від дешевших</option>
+                                    <option value="price_desc">Ціна: від дорожчих</option>
+                                    <option value="year_desc">Рік випуску: спочатку новіші</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Сітка автомобілів -->
+                <div id="carsContainer" class="row g-3"></div>
+            </div>
+
+            <!-- Вкладка 2: Договори оренди -->
+            <div class="tab-pane fade" id="rentalsTab">
+                <div class="card shadow-sm">
+                    <div class="card-body table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>№</th>
+                                    <th>Автомобіль</th>
+                                    <th>Клієнт</th>
+                                    <th>Період оренди</th>
+                                    <th>Сума</th>
+                                    <th>Статус</th>
+                                    <th>Дії</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rentalsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальне вікно входу -->
+    <div class="modal fade" id="loginModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form class="modal-content" onsubmit="login(event)">
+                <div class="modal-header">
+                    <h5 class="modal-title">Вхід у систему</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Логін</label>
+                        <input type="text" id="loginUsername" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Пароль</label>
+                        <input type="password" id="loginPassword" class="form-control" required>
+                    </div>
+                    <small class="text-muted">Тестовий адміністратор: <code>admin</code> / <code>admin123</code></small>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary w-100">Увійти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальне вікно реєстрації -->
+    <div class="modal fade" id="registerModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form class="modal-content" onsubmit="register(event)">
+                <div class="modal-header">
+                    <h5 class="modal-title">Реєстрація клієнта</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label">Ім'я *</label>
+                            <input type="text" id="regFirstName" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Прізвище *</label>
+                            <input type="text" id="regLastName" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Телефон *</label>
+                        <input type="text" id="regPhone" class="form-control" placeholder="+380..." required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Номер водійського посвідчення *</label>
+                        <input type="text" id="regLicense" class="form-control" placeholder="BXT123456" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Дата народження</label>
+                        <input type="date" id="regDob" class="form-control">
+                    </div>
+                    <hr>
+                    <div class="mb-2">
+                        <label class="form-label">Логін *</label>
+                        <input type="text" id="regUsername" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Пароль *</label>
+                        <input type="password" id="regPassword" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary w-100">Зареєструватися</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальне вікно оформлення оренди -->
+    <div class="modal fade" id="rentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form class="modal-content" onsubmit="submitRental(event)">
+                <div class="modal-header">
+                    <h5 class="modal-title">Оформлення договору оренди</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="rentCarId">
+                    <input type="hidden" id="rentDailyRate">
+                    <p class="fw-bold mb-3" id="rentCarTitle"></p>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Дата початку *</label>
+                            <input type="date" id="rentStartDate" class="form-control" required
+                                onchange="calculateRentPrice()">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Дата повернення *</label>
+                            <input type="date" id="rentEndDate" class="form-control" required
+                                onchange="calculateRentPrice()">
+                        </div>
+                    </div>
+                    <div class="alert alert-info mb-0">
+                        Орієнтовна вартість: <strong id="rentTotalPreview">0 грн</strong>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary w-100">Підтвердити оренду</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальне вікно додавання / редагування авто (Адміністратор) -->
+    <div class="modal fade" id="carModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form class="modal-content" onsubmit="saveCar(event)">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="carModalTitle">Додати автомобіль</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editCarId">
+                    <div class="mb-2">
+                        <label class="form-label">Клас автомобіля *</label>
+                        <select id="carCategory" class="form-select" required></select>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label">Марка *</label>
+                            <input type="text" id="carBrand" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Модель *</label>
+                            <input type="text" id="carModel" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label">Рік випуску *</label>
+                            <input type="number" id="carYear" class="form-control" min="2000" max="2026" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Держномер *</label>
+                            <input type="text" id="carPlate" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label">КПП *</label>
+                            <select id="carTransmission" class="form-select">
+                                <option value="Автомат">Автомат</option>
+                                <option value="Механіка">Механіка</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Пальне *</label>
+                            <select id="carFuel" class="form-select">
+                                <option value="Бензин">Бензин</option>
+                                <option value="Дизель">Дизель</option>
+                                <option value="Газ/Бензин">Газ/Бензин</option>
+                                <option value="Гібрид">Гібрид</option>
+                                <option value="Електро">Електро</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label">Ціна за добу (грн) *</label>
+                            <input type="number" id="carRate" class="form-control" min="100" step="50" required>
+                        </div>
+                        <div class="col-6" id="carStatusGroup">
+                            <label class="form-label">Статус</label>
+                            <select id="carStatus" class="form-select">
+                                <option value="available">Доступний</option>
+                                <option value="rented">В оренді</option>
+                                <option value="maintenance">На ТО</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success w-100">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальне вікно сповіщень -->
+    <div class="modal fade" id="notificationsModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Системні сповіщення</h5>
+                    <button type="button" class="btn btn-sm btn-link text-decoration-none"
+                        onclick="markAllRead()">Прочитати всі</button>
+                </div>
+                <div class="modal-body" id="notificationsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
